@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API de Transferência Bancária</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242736;
+      --border: #2e3146;
+      --accent: #5b6af8;
+      --accent2: #7c3aed;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12141f 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+    .logo p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(34,197,94,.12);
+      border: 1px solid rgba(34,197,94,.25);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .status-pill:hover { background: rgba(34,197,94,.18); }
+    .status-dot {
+      width: 7px; height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+
+    /* ── LAYOUT ── */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: calc(100vh - 73px);
+    }
+
+    /* ── SIDEBAR ── */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .aside-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      padding: 8px 12px 4px;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      text-align: left;
+      width: 100%;
+    }
+    .nav-btn:hover { background: var(--surface2); color: var(--text); }
+    .nav-btn.active { background: rgba(91,106,248,.15); color: var(--accent); }
+    .nav-btn .icon { font-size: 16px; width: 20px; text-align: center; }
+    .badge {
+      margin-left: auto;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 11px;
+      padding: 2px 7px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .nav-btn.active .badge { background: rgba(91,106,248,.2); border-color: rgba(91,106,248,.3); color: var(--accent); }
+
+    /* ── MAIN ── */
+    main {
+      padding: 32px;
+      overflow-y: auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      gap: 16px;
+    }
+    .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── STATS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+    .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+    .stat-sub { font-size: 12px; color: var(--muted); }
+    .stat-card.green .stat-value { color: var(--green); }
+    .stat-card.blue .stat-value { color: var(--accent); }
+    .stat-card.purple .stat-value { color: #a78bfa; }
+
+    /* ── FORM ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s;
+      font-family: inherit;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+    select option { background: var(--surface2); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white;
+    }
+    .btn-primary:hover { opacity: .9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(91,106,248,.3); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--border); }
+    .btn-danger {
+      background: rgba(239,68,68,.1);
+      color: var(--red);
+      border: 1px solid rgba(239,68,68,.2);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,.2); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead tr { border-bottom: 1px solid var(--border); }
+    th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--muted);
+    }
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(46,49,70,.5);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(255,255,255,.02); }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12px; }
+
+    /* ── BADGE STATUS ── */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .chip-green { background: rgba(34,197,94,.12); color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+    .chip-red   { background: rgba(239,68,68,.12);  color: #f87171; border: 1px solid rgba(239,68,68,.2); }
+    .chip-yellow{ background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.2); }
+
+    /* ── ALERT ── */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      animation: slideDown .2s ease;
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .alert-success { background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.25); color: #4ade80; }
+    .alert-error   { background: rgba(239,68,68,.1);  border: 1px solid rgba(239,68,68,.25);  color: #f87171; }
+    .alert-info    { background: rgba(91,106,248,.1); border: 1px solid rgba(91,106,248,.25); color: #818cf8; }
+    .alert-icon { font-size: 16px; flex-shrink: 0; }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center;
+      padding: 56px 24px;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: .5; }
+    .empty p { font-size: 14px; }
+
+    /* ── RESPONSE VIEWER ── */
+    .response-box {
+      background: #0d0f18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 320px;
+      overflow-y: auto;
+      color: #a5f3a5;
+    }
+    .response-box.error { color: #fca5a5; }
+
+    /* ── DIVIDER ── */
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    /* ── ACCOUNT AVATAR ── */
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .avatar-blue   { background: rgba(91,106,248,.2);  color: var(--accent); }
+    .avatar-purple { background: rgba(167,139,250,.2); color: #a78bfa; }
+    .avatar-green  { background: rgba(34,197,94,.2);   color: var(--green); }
+    .avatar-yellow { background: rgba(245,158,11,.2);  color: var(--yellow); }
+
+    /* ── SPINNER ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── QUICK TRANSFER FLOW ── */
+    .flow-steps {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .step {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--muted); font-weight: 500;
+    }
+    .step-num {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700;
+    }
+    .step.done .step-num { background: var(--green); border-color: var(--green); color: white; }
+    .step.active .step-num { background: var(--accent); border-color: var(--accent); color: white; }
+    .step.active { color: var(--text); }
+    .step-sep { width: 24px; height: 1px; background: var(--border); margin: 0 2px; }
+
+    /* ── API EXPLORER ── */
+    .endpoint-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .endpoint-row:hover { border-color: var(--accent); }
+    .method {
+      font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 5px;
+      font-family: monospace;
+      min-width: 48px; text-align: center;
+    }
+    .method-get  { background: rgba(34,197,94,.12);  color: #4ade80; }
+    .method-post { background: rgba(91,106,248,.12); color: #818cf8; }
+    .endpoint-path { font-family: monospace; font-size: 13px; }
+    .endpoint-desc { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏦</div>
+    <div>
+      <h1>BankTransfer API</h1>
+      <p>Interface de Testes — localhost:8000</p>
+    </div>
+  </div>
+  <div class="status-pill" onclick="checkHealth()">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Verificando...</span>
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="aside-label">Menu</div>
+    <button class="nav-btn active" onclick="showPage('dashboard', this)">
+      <span class="icon">📊</span> Dashboard
+    </button>
+    <button class="nav-btn" onclick="showPage('contas', this)">
+      <span class="icon">🏦</span> Contas
+      <span class="badge" id="badge-contas">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('transferencia', this)">
+      <span class="icon">↔️</span> Nova Transferência
+    </button>
+    <button class="nav-btn" onclick="showPage('historico', this)">
+      <span class="icon">📋</span> Histórico
+      <span class="badge" id="badge-historico">0</span>
+    </button>
+
+    <div class="aside-label" style="margin-top:16px">Ferramentas</div>
+    <button class="nav-btn" onclick="showPage('explorer', this)">
+      <span class="icon">🔌</span> API Explorer
+    </button>
+    <button class="nav-btn" onclick="showPage('reset', this)">
+      <span class="icon">⚙️</span> Dados de Teste
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-subtitle">Visão geral do sistema em tempo real</div>
+        </div>
+        <button class="btn btn-ghost" onclick="refreshAll()">🔄 Atualizar</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total de Contas</div>
+          <div class="stat-value" id="stat-contas">—</div>
+          <div class="stat-sub">cadastradas no sistema</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Transferências</div>
+          <div class="stat-value" id="stat-transf">—</div>
+          <div class="stat-sub">realizadas</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Volume Total</div>
+          <div class="stat-value" id="stat-volume">—</div>
+          <div class="stat-sub">em reais movimentados</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="card">
+          <div class="card-title">🏦 Contas Recentes</div>
+          <div id="dash-contas">
+            <div class="empty"><div class="empty-icon">🏦</div><p>Nenhuma conta ainda</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">↔️ Últimas Transferências</div>
+          <div id="dash-transf">
+            <div class="empty"><div class="empty-icon">↔️</div><p>Nenhuma transferência ainda</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CONTAS ══ -->
+    <div class="page" id="page-contas">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Contas Bancárias</div>
+          <div class="page-subtitle">Gerencie as contas cadastradas</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">➕ Nova Conta</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nome do Titular</label>
+            <input id="cc-titular" type="text" placeholder="Ex: João da Silva" />
+          </div>
+          <div class="form-group">
+            <label>Saldo Inicial (R$)</label>
+            <input id="cc-saldo" type="number" step="0.01" min="0" placeholder="0.00" />
+          </div>
+        </div>
+        <div style="margin-top: 16px; display:flex; gap:10px;">
+          <button class="btn btn-primary" onclick="criarConta()">
+            <span>Criar Conta</span>
+          </button>
+        </div>
+        <div id="cc-feedback" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between">
+          <span>📋 Contas Cadastradas</span>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="listarContas()">🔄 Recarregar</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Número</th>
+                <th>Titular</th>
+                <th>Saldo</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="contas-tbody">
+              <tr><td colspan="5"><div class="empty"><div class="empty-icon">🏦</div><p>Nenhuma conta encontrada</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TRANSFERÊNCIA ══ -->
+    <div class="page" id="page-transferencia">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Nova Transferência</div>
+          <div class="page-subtitle">Mova recursos entre contas instantaneamente</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flow-steps">
+          <div class="step active" id="fstep-1">
+            <div class="step-num">1</div> Preencher dados
+          </div>
+          <div class="step-sep"></div>
+          <div class="step" id="fstep-2">
+            <div class="step-num">2</div> Confirmar
+          </div>
+          <div class="step-sep"></div>
+          <div class="step" id="fstep-3">
+            <div class="step-num">3</div> Concluído
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Conta de Origem</label>
+            <select id="tf-origem">
+              <option value="">— Selecione a conta —</option>
+            </select>
+            <div id="tf-origem-saldo" style="font-size:12px;color:var(--muted);margin-top:4px;"></div>
+          </div>
+          <div class="form-group">
+            <label>Conta de Destino</label>
+            <select id="tf-destino">
+              <option value="">— Selecione a conta —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input id="tf-valor" type="number" step="0.01" min="0.01" placeholder="0.00" oninput="updateValorPreview()" />
+          </div>
+          <div class="form-group">
+            <label>Descrição (opcional)</label>
+            <input id="tf-desc" type="text" placeholder="Ex: Pagamento de serviço" />
+          </div>
+        </div>
+
+        <div id="tf-preview" style="display:none; margin-top:16px;">
+          <div class="divider"></div>
+          <div style="display:flex; align-items:center; gap:16px; padding: 12px 0;">
+            <div style="text-align:center; flex:1;">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px">DE</div>
+              <div id="prev-origem" style="font-weight:600"></div>
+            </div>
+            <div style="font-size:24px; color: var(--accent);">→</div>
+            <div style="text-align:center; flex:1;">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px">PARA</div>
+              <div id="prev-destino" style="font-weight:600"></div>
+            </div>
+            <div style="text-align:center; flex:1;">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px">VALOR</div>
+              <div id="prev-valor" style="font-size:20px;font-weight:700;color:var(--green)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; display:flex; gap:10px;">
+          <button class="btn btn-primary" id="btn-transferir" onclick="realizarTransferencia()">
+            ↔️ Realizar Transferência
+          </button>
+          <button class="btn btn-ghost" onclick="document.getElementById('tf-origem').value='';document.getElementById('tf-destino').value='';document.getElementById('tf-valor').value='';document.getElementById('tf-desc').value='';document.getElementById('tf-preview').style.display='none';document.getElementById('tf-feedback').innerHTML=''">
+            Limpar
+          </button>
+        </div>
+        <div id="tf-feedback" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">ℹ️ Regras de Negócio</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;">
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            <span style="color:var(--green)">✓</span>
+            <span>Operação atômica: débito e crédito ocorrem juntos</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            <span style="color:var(--green)">✓</span>
+            <span>Saldo nunca fica negativo</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            <span style="color:var(--green)">✓</span>
+            <span>Valor mínimo: R$ 0,01</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            <span style="color:var(--green)">✓</span>
+            <span>Contas de origem e destino devem ser diferentes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ HISTÓRICO ══ -->
+    <div class="page" id="page-historico">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Histórico de Transferências</div>
+          <div class="page-subtitle">Todas as movimentações realizadas</div>
+        </div>
+        <button class="btn btn-ghost" onclick="listarTransferencias()">🔄 Recarregar</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Origem</th>
+                <th>Destino</th>
+                <th>Valor</th>
+                <th>Descrição</th>
+                <th>Status</th>
+                <th>Data</th>
+              </tr>
+            </thead>
+            <tbody id="transf-tbody">
+              <tr><td colspan="7"><div class="empty"><div class="empty-icon">📋</div><p>Nenhuma transferência realizada</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ API EXPLORER ══ -->
+    <div class="page" id="page-explorer">
+      <div class="page-header">
+        <div>
+          <div class="page-title">API Explorer</div>
+          <div class="page-subtitle">Teste os endpoints diretamente</div>
+        </div>
+        <a href="http://localhost:8000/docs" target="_blank" class="btn btn-ghost">📖 Swagger UI ↗</a>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Endpoints disponíveis</div>
+        <div id="endpoints-list">
+          <div class="endpoint-row" onclick="tryEndpoint('GET','/contas/')">
+            <span class="method method-get">GET</span>
+            <span class="endpoint-path">/contas/</span>
+            <span class="endpoint-desc">Listar todas as contas</span>
+          </div>
+          <div class="endpoint-row" onclick="tryEndpoint('GET','/transferencias/')">
+            <span class="method method-get">GET</span>
+            <span class="endpoint-path">/transferencias/</span>
+            <span class="endpoint-desc">Listar transferências</span>
+          </div>
+          <div class="endpoint-row" onclick="tryEndpoint('GET','/')">
+            <span class="method method-get">GET</span>
+            <span class="endpoint-path">/</span>
+            <span class="endpoint-desc">Health check</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🛠️ Requisição Manual</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Método</label>
+            <select id="ex-method">
+              <option>GET</option>
+              <option>POST</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Endpoint</label>
+            <input id="ex-url" placeholder="/contas/" value="/contas/" />
+          </div>
+          <div class="form-group full">
+            <label>Body (JSON)</label>
+            <textarea id="ex-body" rows="4" placeholder='{"titular": "Maria", "saldo": "500.00"}'></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="sendExplorer()">▶ Enviar</button>
+        <div style="margin-top:16px;">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">
+            Resposta <span id="ex-status" style="margin-left:8px;"></span>
+          </div>
+          <div class="response-box scrollbar-thin" id="ex-response">// Aguardando requisição...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ DADOS DE TESTE ══ -->
+    <div class="page" id="page-reset">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dados de Teste</div>
+          <div class="page-subtitle">Popule o sistema com dados fictícios para testar rapidamente</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚀 Seed Rápido</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:20px">
+          Cria 4 contas fictícias com saldos variados e realiza 3 transferências de exemplo automaticamente.
+        </p>
+        <button class="btn btn-primary" onclick="seedData()">⚡ Executar Seed</button>
+        <div id="seed-log" style="margin-top:16px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📌 Cenários de Teste</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+          <div class="endpoint-row" style="cursor:default">
+            <span style="font-size:16px">✅</span>
+            <div>
+              <div style="font-weight:600">Transferência bem-sucedida</div>
+              <div style="color:var(--muted);font-size:12px">Alice → Bob com R$ 200 (saldo suficiente)</div>
+            </div>
+          </div>
+          <div class="endpoint-row" style="cursor:default">
+            <span style="font-size:16px">❌</span>
+            <div>
+              <div style="font-weight:600">Saldo insuficiente (422)</div>
+              <div style="color:var(--muted);font-size:12px">Tentar transferir mais do que o saldo disponível</div>
+            </div>
+          </div>
+          <div class="endpoint-row" style="cursor:default">
+            <span style="font-size:16px">❌</span>
+            <div>
+              <div style="font-weight:600">Conta inexistente (404)</div>
+              <div style="color:var(--muted);font-size:12px">Usar ID 9999 como origem ou destino</div>
+            </div>
+          </div>
+          <div class="endpoint-row" style="cursor:default">
+            <span style="font-size:16px">❌</span>
+            <div>
+              <div style="font-weight:600">Mesma conta (400)</div>
+              <div style="color:var(--muted);font-size:12px">Origem e destino com o mesmo ID</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const BASE = 'http://localhost:8000';
+  let contas = [];
+  let transferencias = [];
+
+  // ── Utilitários ──────────────────────────────────────
+  const $ = id => document.getElementById(id);
+  const fmt = v => 'R$ ' + parseFloat(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  function alert_(el, type, msg) {
+    $(el).innerHTML = `<div class="alert alert-${type}"><span class="alert-icon">${{success:'✅',error:'❌',info:'ℹ️'}[type]}</span><span>${msg}</span></div>`;
+  }
+
+  function chip(status) {
+    if (status === 'CONCLUIDA') return `<span class="chip chip-green">✓ Concluída</span>`;
+    if (status === 'FALHOU')    return `<span class="chip chip-red">✗ Falhou</span>`;
+    return `<span class="chip chip-yellow">⏳ Pendente</span>`;
+  }
+
+  function avatarColor(name) {
+    const colors = ['avatar-blue','avatar-purple','avatar-green','avatar-yellow'];
+    return colors[name.charCodeAt(0) % colors.length];
+  }
+
+  function initials(name) {
+    return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  }
+
+  async function api(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(BASE + path, opts);
+    const data = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data };
+  }
+
+  // ── Navegação ──────────────────────────────────────
+  function showPage(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    $('page-' + id).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (id === 'contas')       listarContas();
+    if (id === 'historico')    listarTransferencias();
+    if (id === 'transferencia') carregarSelectsTransferencia();
+    if (id === 'dashboard')    refreshAll();
+  }
+
+  // ── Health ──────────────────────────────────────
+  async function checkHealth() {
+    try {
+      const r = await fetch(BASE + '/');
+      if (r.ok) {
+        $('statusDot').style.background = 'var(--green)';
+        $('statusText').textContent = 'API Online';
+      } else throw new Error();
+    } catch {
+      $('statusDot').style.background = 'var(--red)';
+      $('statusText').textContent = 'API Offline';
+    }
+  }
+
+  // ── Contas ──────────────────────────────────────
+  async function listarContas() {
+    const { data } = await api('GET', '/contas/');
+    contas = Array.isArray(data) ? data : [];
+    $('badge-contas').textContent = contas.length;
+
+    if (!contas.length) {
+      $('contas-tbody').innerHTML = `<tr><td colspan="5"><div class="empty"><div class="empty-icon">🏦</div><p>Nenhuma conta cadastrada</p></div></td></tr>`;
+      return;
+    }
+
+    $('contas-tbody').innerHTML = contas.map(c => `
+      <tr>
+        <td><span class="mono">#${c.id}</span></td>
+        <td><span class="mono">${c.numero}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="avatar ${avatarColor(c.titular)}">${initials(c.titular)}</div>
+            <span>${c.titular}</span>
+          </div>
+        </td>
+        <td><strong style="color:var(--green)">${fmt(c.saldo)}</strong></td>
+        <td>${c.ativa ? '<span class="chip chip-green">Ativa</span>' : '<span class="chip chip-red">Inativa</span>'}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function criarConta() {
+    const titular = $('cc-titular').value.trim();
+    const saldo   = $('cc-saldo').value || '0';
+    if (!titular) { alert_('cc-feedback','error','Informe o nome do titular'); return; }
+
+    const btn = event.target.closest('button');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Criando...';
+
+    const { ok, data } = await api('POST', '/contas/', { titular, saldo: parseFloat(saldo).toFixed(2) });
+    btn.disabled = false;
+    btn.innerHTML = 'Criar Conta';
+
+    if (ok) {
+      alert_('cc-feedback','success', `Conta criada com sucesso! Número: <strong>${data.numero}</strong>`);
+      $('cc-titular').value = '';
+      $('cc-saldo').value = '';
+      listarContas();
+      refreshStats();
+    } else {
+      alert_('cc-feedback','error', data.detail || 'Erro ao criar conta');
+    }
+  }
+
+  // ── Transferências ──────────────────────────────────────
+  async function carregarSelectsTransferencia() {
+    const { data } = await api('GET', '/contas/');
+    contas = Array.isArray(data) ? data : [];
+    const opts = contas.map(c => `<option value="${c.id}" data-saldo="${c.saldo}">${c.numero} — ${c.titular} (${fmt(c.saldo)})</option>`).join('');
+    $('tf-origem').innerHTML  = '<option value="">— Selecione a conta —</option>' + opts;
+    $('tf-destino').innerHTML = '<option value="">— Selecione a conta —</option>' + opts;
+
+    $('tf-origem').onchange = () => {
+      const sel = $('tf-origem').selectedOptions[0];
+      $('tf-origem-saldo').textContent = sel?.dataset?.saldo ? `Saldo disponível: ${fmt(sel.dataset.saldo)}` : '';
+      updateValorPreview();
+    };
+    $('tf-destino').onchange = updateValorPreview;
+  }
+
+  function updateValorPreview() {
+    const oId = $('tf-origem').value;
+    const dId = $('tf-destino').value;
+    const val = $('tf-valor').value;
+    if (!oId || !dId || !val) { $('tf-preview').style.display = 'none'; return; }
+    const o = contas.find(c=>c.id==oId);
+    const d = contas.find(c=>c.id==dId);
+    if (!o || !d) return;
+    $('prev-origem').textContent  = o.titular;
+    $('prev-destino').textContent = d.titular;
+    $('prev-valor').textContent   = fmt(val);
+    $('tf-preview').style.display = 'block';
+  }
+
+  async function realizarTransferencia() {
+    const origem  = parseInt($('tf-origem').value);
+    const destino = parseInt($('tf-destino').value);
+    const valor   = $('tf-valor').value;
+    const desc    = $('tf-desc').value.trim();
+
+    if (!origem)  { alert_('tf-feedback','error','Selecione a conta de origem'); return; }
+    if (!destino) { alert_('tf-feedback','error','Selecione a conta de destino'); return; }
+    if (!valor || parseFloat(valor) <= 0) { alert_('tf-feedback','error','Informe um valor maior que zero'); return; }
+
+    const btn = $('btn-transferir');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Processando...';
+
+    // step animation
+    ['fstep-1','fstep-2','fstep-3'].forEach(s => {
+      $('fstep-1').classList.remove('done'); $('fstep-2').classList.remove('active','done'); $('fstep-3').classList.remove('active','done');
+    });
+    $('fstep-1').classList.add('done');
+    $('fstep-2').classList.add('active');
+
+    const body = { conta_origem_id: origem, conta_destino_id: destino, valor: parseFloat(valor).toFixed(2) };
+    if (desc) body.descricao = desc;
+
+    const { ok, data } = await api('POST', '/transferencias/', body);
+
+    btn.disabled = false;
+    btn.innerHTML = '↔️ Realizar Transferência';
+
+    if (ok) {
+      $('fstep-2').classList.remove('active'); $('fstep-2').classList.add('done');
+      $('fstep-3').classList.add('active','done');
+      alert_('tf-feedback','success', `Transferência <strong>#${data.id}</strong> concluída! ${fmt(valor)} transferido com sucesso.`);
+      $('tf-valor').value = '';
+      $('tf-desc').value = '';
+      $('tf-preview').style.display = 'none';
+      listarTransferencias();
+      refreshStats();
+    } else {
+      $('fstep-2').classList.remove('active');
+      alert_('tf-feedback','error', data.detail || 'Erro na transferência');
+    }
+  }
+
+  async function listarTransferencias() {
+    const { data } = await api('GET', '/transferencias/');
+    transferencias = Array.isArray(data) ? data : [];
+    $('badge-historico').textContent = transferencias.length;
+
+    if (!transferencias.length) {
+      $('transf-tbody').innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-icon">📋</div><p>Nenhuma transferência realizada</p></div></td></tr>`;
+      return;
+    }
+
+    $('transf-tbody').innerHTML = [...transferencias].reverse().map(t => `
+      <tr>
+        <td><span class="mono">#${t.id}</span></td>
+        <td><span class="mono">${t.conta_origem_id}</span></td>
+        <td><span class="mono">${t.conta_destino_id}</span></td>
+        <td><strong style="color:var(--green)">${fmt(t.valor)}</strong></td>
+        <td><span style="color:var(--muted);font-size:12px">${t.descricao || '—'}</span></td>
+        <td>${chip(t.status)}</td>
+        <td><span class="mono" style="font-size:11px;color:var(--muted)">${new Date(t.criada_em).toLocaleString('pt-BR')}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Dashboard ──────────────────────────────────────
+  async function refreshStats() {
+    const [rc, rt] = await Promise.all([api('GET','/contas/'), api('GET','/transferencias/')]);
+    contas        = Array.isArray(rc.data) ? rc.data : [];
+    transferencias= Array.isArray(rt.data) ? rt.data : [];
+    $('stat-contas').textContent = contas.length;
+    $('stat-transf').textContent = transferencias.length;
+    const vol = transferencias.filter(t=>t.status==='CONCLUIDA').reduce((s,t)=>s+parseFloat(t.valor),0);
+    $('stat-volume').textContent = 'R$ ' + vol.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    $('badge-contas').textContent    = contas.length;
+    $('badge-historico').textContent = transferencias.length;
+  }
+
+  async function refreshAll() {
+    await refreshStats();
+    // mini contas list
+    if (!contas.length) {
+      $('dash-contas').innerHTML = '<div class="empty"><div class="empty-icon">🏦</div><p>Nenhuma conta ainda</p></div>';
+    } else {
+      $('dash-contas').innerHTML = contas.slice(-4).reverse().map(c => `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(46,49,70,.4);">
+          <div class="avatar ${avatarColor(c.titular)}">${initials(c.titular)}</div>
+          <div>
+            <div style="font-size:13px;font-weight:600">${c.titular}</div>
+            <div class="mono" style="font-size:11px;color:var(--muted)">${c.numero}</div>
+          </div>
+          <div style="margin-left:auto;font-weight:700;color:var(--green);font-size:13px">${fmt(c.saldo)}</div>
+        </div>
+      `).join('');
+    }
+
+    if (!transferencias.length) {
+      $('dash-transf').innerHTML = '<div class="empty"><div class="empty-icon">↔️</div><p>Nenhuma transferência ainda</p></div>';
+    } else {
+      $('dash-transf').innerHTML = [...transferencias].reverse().slice(0,4).map(t => `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(46,49,70,.4);">
+          <div style="font-size:18px">↔️</div>
+          <div>
+            <div style="font-size:13px;font-weight:600">${fmt(t.valor)}</div>
+            <div style="font-size:11px;color:var(--muted)">#${t.conta_origem_id} → #${t.conta_destino_id}</div>
+          </div>
+          <div style="margin-left:auto">${chip(t.status)}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  // ── API Explorer ──────────────────────────────────────
+  function tryEndpoint(method, url) {
+    $('ex-method').value = method;
+    $('ex-url').value    = url;
+    $('ex-body').value   = '';
+    sendExplorer();
+  }
+
+  async function sendExplorer() {
+    const method = $('ex-method').value;
+    const path   = $('ex-url').value.trim();
+    let body;
+    try {
+      const raw = $('ex-body').value.trim();
+      if (raw) body = JSON.parse(raw);
+    } catch {
+      $('ex-response').className = 'response-box scrollbar-thin error';
+      $('ex-response').textContent = '// JSON inválido no body';
+      return;
+    }
+
+    $('ex-response').textContent = '// Aguardando...';
+    $('ex-status').textContent = '';
+
+    try {
+      const r = await api(method, path, body);
+      const color = r.ok ? 'var(--green)' : 'var(--red)';
+      $('ex-status').innerHTML = `<span style="color:${color};font-weight:700">${r.status} ${r.ok?'OK':'Error'}</span>`;
+      $('ex-response').className = 'response-box scrollbar-thin' + (r.ok ? '' : ' error');
+      $('ex-response').textContent = JSON.stringify(r.data, null, 2);
+    } catch(e) {
+      $('ex-status').innerHTML = '<span style="color:var(--red)">Erro de conexão</span>';
+      $('ex-response').className = 'response-box scrollbar-thin error';
+      $('ex-response').textContent = '// Não foi possível conectar à API.\n// Verifique se o servidor está rodando em localhost:8000';
+    }
+  }
+
+  // ── Seed ──────────────────────────────────────
+  async function seedData() {
+    const log = $('seed-log');
+    log.innerHTML = '';
+
+    const seeds = [
+      { titular: 'Alice Silva',   saldo: '5000.00' },
+      { titular: 'Bob Santos',    saldo: '1200.50' },
+      { titular: 'Carol Oliveira',saldo: '3400.00' },
+      { titular: 'David Lima',    saldo: '800.00'  },
+    ];
+
+    const addLog = (type, msg) => {
+      log.innerHTML += `<div class="alert alert-${type}" style="margin-bottom:6px"><span class="alert-icon">${{success:'✅',error:'❌',info:'ℹ️'}[type]}</span><span>${msg}</span></div>`;
+    };
+
+    addLog('info', 'Criando contas...');
+    const ids = [];
+    for (const s of seeds) {
+      const { ok, data } = await api('POST', '/contas/', s);
+      if (ok) { ids.push(data.id); addLog('success', `Conta criada: <strong>${data.titular}</strong> — ${data.numero} — ${fmt(s.saldo)}`); }
+      else     addLog('error', `Erro ao criar conta ${s.titular}: ${JSON.stringify(data.detail)}`);
+    }
+
+    if (ids.length >= 2) {
+      addLog('info', 'Realizando transferências de exemplo...');
+      const tfs = [
+        { o: ids[0], d: ids[1], v: '300.00', desc: 'Pagamento de serviço' },
+        { o: ids[2], d: ids[0], v: '500.00', desc: 'Reembolso' },
+        { o: ids[1], d: ids[2], v: '150.00', desc: 'Aluguel' },
+      ];
+      for (const t of tfs) {
+        const { ok, data } = await api('POST', '/transferencias/', {
+          conta_origem_id: t.o, conta_destino_id: t.d, valor: t.v, descricao: t.desc
+        });
+        if (ok) addLog('success', `Transferência ${fmt(t.v)} (${t.desc}): <strong>${data.status}</strong>`);
+        else    addLog('error', `Erro: ${JSON.stringify(data.detail)}`);
+      }
+    }
+
+    addLog('success', '🎉 Seed concluído! Vá para Dashboard ou Contas para ver os dados.');
+    refreshStats();
+  }
+
+  // ── Init ──────────────────────────────────────
+  checkHealth();
+  refreshAll();
+  setInterval(checkHealth, 10000);
+</script>
+</body>
+</html>
